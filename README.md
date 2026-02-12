@@ -4,14 +4,13 @@
 
 A full-stack crypto exchange. CLOB + frontend + market-making bots.
 
-### **[Building a Crypto Exchange](https://trevortrinh.substack.com/p/building-a-crypto-exchange)**
-
+### **[Building a Crypto Exchange Blog](https://trevortrinh.substack.com/p/building-a-crypto-exchange)**
 </div>
 
 <div align="center">
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/exchange?referralCode=trevor)
-
+### **[Zread Docs](https://zread.ai/trevortrinh/exchange)**
 </div>
 
 ## Project Structure
