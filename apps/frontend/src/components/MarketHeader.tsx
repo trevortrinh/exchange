@@ -30,7 +30,7 @@ export function MarketHeader() {
           {/* Logo */}
           <div
             className="flex items-center gap-3 group select-none cursor-pointer"
-            onClick={() => window.open("https://github.com/trevor-trinh/exchange", "_blank")}
+            onClick={() => window.open("https://github.com/trevortrinh/exchange", "_blank")}
           >
             <Image
               src="/logo3.png"

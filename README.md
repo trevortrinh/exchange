@@ -24,10 +24,14 @@ exchange/
 │   ├── backend/              # Rust Axum API + matching engine
 │   │   └── db/               # PostgreSQL + ClickHouse
 │   ├── frontend/             # Next.js trading interface
-│   └── bots/                 # Market-making bots
+│   ├── bots/                 # Market-making bots
+│   └── clickhouse/           # ClickHouse image with exchange settings
 ├── packages/
 │   ├── shared/               # Shared schemas (OpenAPI, WebSocket)
-│   └── sdk/                  # Multi-language SDKs (TypeScript, Python, Rust)
+│   ├── sdk-typescript/       # TypeScript SDK
+│   ├── sdk-python/           # Python SDK
+│   ├── sdk-rust/             # Rust SDK
+│   └── test-utils/           # Test containers and helpers
 └── docker-compose.yaml       # Infra
 ```
 
@@ -42,9 +46,7 @@ https://github.com/user-attachments/assets/cd2c3132-4aea-4137-b724-6d2ecf1a536b
 - [Getting Started](#-getting-started)
   - [Prerequisites](#prerequisites)
   - [Quick Start](#quick-start)
-  - [Available Commands](#available-commands)
-  - [Environment Configuration](#environment-configuration)
-  - [API Documentation](#api-documentation)
+  - [Start Services Individually](#start-services-individually)
 - [Architecture](#-architecture)
   - [Exchange Overview](#exchange-overview)
   - [Backend](#backend)
@@ -65,12 +67,14 @@ https://github.com/user-attachments/assets/cd2c3132-4aea-4137-b724-6d2ecf1a536b
 - [Node.js](https://nodejs.org/) and [Bun](https://bun.sh/)
 - [Docker](https://www.docker.com/) and Docker Compose
 - [Just](https://github.com/casey/just)
+- [uv](https://docs.astral.sh/uv/), for the Python SDK
+- [sqlx-cli](https://crates.io/crates/sqlx-cli) and the [ClickHouse client](https://clickhouse.com/docs/interfaces/cli), for `just db`
 
 ### Quick Start
 
 ```bash
 # Clone the repository
-git clone git@github.com:trevor-trinh/exchange.git
+git clone git@github.com:trevortrinh/exchange.git
 cd exchange
 
 # Start everything with docker compose
@@ -169,7 +173,7 @@ Modern Next.js trading interface with professional features:
 Automated market-making bots to provide liquidity:
 
 - **BTC/USDC**: Hyperliquid mirror bot that replicates order book depth with configurable risk parameters
-- **BP/USDC**: LMSR (Logarithmic Market Scoring Rule) market maker with dynamic spread adjustment (planned)
+- **BP/USDC**: LMSR (Logarithmic Market Scoring Rule) market maker, plus a synthetic trader that takes its quotes
 
 ---
 

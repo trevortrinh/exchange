@@ -31,6 +31,6 @@ runs:
         path: |
           ~/.bun/install/cache
           apps/frontend/node_modules
-        key: ${{ runner.os }}-bun-${{ hashFiles('apps/frontend/bun.lockb') }}
+        key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
         restore-keys: |
           ${{ runner.os }}-bun-

@@ -178,11 +178,11 @@ async fn test_candles_endpoint_returns_traded_prices() {
         .await
         .expect("Failed to create candle");
 
-    let request = |interval: &str| {
+    let request = |market_id: &str, interval: &str| {
         reqwest::Client::new()
             .post(server.url("/api/candles"))
             .json(&serde_json::json!({
-                "market_id": "BTC/USDC",
+                "market_id": market_id,
                 "interval": interval,
                 "from": start.timestamp(),
                 "to": start.timestamp() + 60,
@@ -190,7 +190,9 @@ async fn test_candles_endpoint_returns_traded_prices() {
             .send()
     };
 
-    let response = request("1m").await.expect("Failed to make request");
+    let response = request("BTC/USDC", "1m")
+        .await
+        .expect("Failed to make request");
     assert_eq!(response.status(), 200);
     let body: Value = response.json().await.expect("Failed to parse JSON");
     assert_eq!(
@@ -201,6 +203,14 @@ async fn test_candles_endpoint_returns_traded_prices() {
         }])
     );
 
-    let response = request("7m").await.expect("Failed to make request");
+    let response = request("x' OR '1'='1", "1m")
+        .await
+        .expect("Failed to make request");
+    let body: Value = response.json().await.expect("Failed to parse JSON");
+    assert_eq!(body["candles"], serde_json::json!([]));
+
+    let response = request("BTC/USDC", "7m")
+        .await
+        .expect("Failed to make request");
     assert_eq!(response.status(), 400);
 }
