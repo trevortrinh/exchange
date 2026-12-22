@@ -22,7 +22,9 @@ services:
 
   # ClickHouse
   clickhouse:
-    image: clickhouse/clickhouse-server:26.8
+    build:
+      context: .
+      dockerfile: apps/clickhouse/Dockerfile
     container_name: exchange-clickhouse
     environment:
       CLICKHOUSE_DB: exchange

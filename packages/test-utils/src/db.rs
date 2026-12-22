@@ -6,8 +6,7 @@ use testcontainers_modules::{clickhouse::ClickHouse, postgres::Postgres};
 // Test Containers - Database Setup
 // ============================================================================
 
-/// ClickHouse release to test against. Keep it equal to the tag in docker-compose.yaml
-/// and in the Railway template.
+/// ClickHouse release to test against. Keep it equal to the tag in apps/clickhouse/Dockerfile.
 const CLICKHOUSE_TAG: &str = "26.8";
 
 /// Container handles for test databases
