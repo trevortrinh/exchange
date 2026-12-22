@@ -8,7 +8,10 @@ async fn main() -> Result<()> {
     let _ = dotenvy::from_path(".env.defaults");
     let _ = dotenvy::from_path(".env");
 
-    env_logger::init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("warn,backend=info"),
+    )
+    .init();
 
     println!("🚀 Initializing Exchange...\n");
 

@@ -1,17 +1,11 @@
 use anyhow::Context;
 use sqlx::postgres::{PgPool, PgPoolOptions};
-use std::env;
 
 /// Create a PostgreSQL connection pool and run migrations
-/// If url is provided, it will be used instead of reading from environment
-pub async fn create_pool(url: Option<String>) -> anyhow::Result<PgPool> {
-    let database_url = url
-        .or_else(|| env::var("PG_URL").ok())
-        .context("PG_URL must be provided or set in environment")?;
-
+pub async fn create_pool(database_url: &str) -> anyhow::Result<PgPool> {
     let pool = PgPoolOptions::new()
         .max_connections(10)
-        .connect(&database_url)
+        .connect(database_url)
         .await
         .context("Failed to connect to PostgreSQL")?;
 

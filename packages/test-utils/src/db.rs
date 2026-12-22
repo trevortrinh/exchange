@@ -55,7 +55,7 @@ impl TestContainers {
         );
 
         // Connect with explicit URLs to avoid conflicts in parallel tests
-        let db = Db::connect_with_urls(Some(postgres_url), Some(clickhouse_url))
+        let db = Db::connect_with_urls(&postgres_url, &clickhouse_url)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to connect to databases: {}", e))?;
 
