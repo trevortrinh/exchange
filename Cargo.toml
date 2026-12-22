@@ -17,7 +17,7 @@ anyhow = "1.0"
 axum = { version = "0.8", features = ["ws"] }
 bigdecimal = "0.4.9"
 chrono = { version = "0.4", features = ["serde", "clock"] }
-clickhouse = { version = "0.14", features = ["rustls-tls"] }
+clickhouse = { version = "0.15.3", features = ["rustls-tls"] }
 config = "0.15"
 criterion = { version = "0.7", features = ["html_reports", "async_tokio"] }
 dotenvy = "0.15"
