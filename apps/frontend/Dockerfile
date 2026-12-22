@@ -1,10 +1,10 @@
 # Stage 1: Builder
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.5 AS builder
 
 WORKDIR /app
 
 # Copy workspace root package files first
-COPY package.json bun.lockb* ./
+COPY package.json bun.lock ./
 
 # Copy workspace member package files
 COPY apps/frontend/package.json ./apps/frontend/
@@ -43,7 +43,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN bun run build
 
 # Stage 2: Runtime
-FROM oven/bun:1-slim
+FROM oven/bun:1.5-slim
 
 WORKDIR /app
 

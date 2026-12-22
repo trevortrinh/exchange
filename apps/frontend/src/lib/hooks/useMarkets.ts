@@ -19,6 +19,7 @@ export function useMarkets() {
 
   useEffect(() => {
     let mounted = true;
+    let retryTimer: ReturnType<typeof setTimeout>;
 
     async function fetchData() {
       try {
@@ -43,6 +44,8 @@ export function useMarkets() {
         }
       } catch (error) {
         console.error("Failed to fetch markets:", error);
+        // The backend may still be starting on a fresh deploy
+        if (mounted) retryTimer = setTimeout(fetchData, 5000);
       }
     }
 
@@ -50,6 +53,7 @@ export function useMarkets() {
 
     return () => {
       mounted = false;
+      clearTimeout(retryTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run once on mount - setMarkets/setTokens are stable but we don't need them in deps
