@@ -73,8 +73,8 @@ pub(super) async fn handle_server_messages(
                 for server_msg in messages {
                     if let Ok(json) = serde_json::to_string(&server_msg) {
                         if sender.send(Message::Text(json.into())).await.is_err() {
-                            log::error!("Failed to send message to client");
-                            break;
+                            log::debug!("Failed to send message, client disconnected");
+                            return;
                         }
                     }
                 }
