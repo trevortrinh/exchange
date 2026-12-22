@@ -9,7 +9,8 @@ use markets::bp_usdc::{LmsrConfig, LmsrMarketMakerBot, SyntheticTraderBot, Synth
 use markets::btc_usdc::{
     OrderbookMirrorBot, OrderbookMirrorConfig, TradeMirrorBot, TradeMirrorConfig,
 };
-use tracing::{info, Level};
+use std::time::Duration;
+use tracing::{info, warn, Level};
 use tracing_subscriber::FmtSubscriber;
 
 #[tokio::main]
@@ -30,6 +31,8 @@ async fn main() -> Result<()> {
         std::env::var("EXCHANGE_URL").unwrap_or_else(|_| config.exchange.url.clone());
 
     info!("📡 Exchange URL: {}", exchange_url);
+
+    wait_for_exchange(&ExchangeClient::new(&exchange_url)).await;
 
     // Start bots in parallel
     let mut handles = vec![];
@@ -172,4 +175,13 @@ async fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Wait until the exchange answers. The bots build faster than the backend on a fresh deploy,
+/// and exiting here would use up the host's restart limit before the backend is up.
+async fn wait_for_exchange(client: &ExchangeClient) {
+    while let Err(e) = client.health().await {
+        warn!("⏳ Exchange not ready, retrying in 5s: {}", e);
+        tokio::time::sleep(Duration::from_secs(5)).await;
+    }
 }
