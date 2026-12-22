@@ -28,7 +28,7 @@ class ExchangeClient:
         Initialize the exchange client.
 
         Args:
-            base_url: Base URL of the exchange API (e.g., "http://localhost:8001")
+            base_url: Base URL of the exchange API (e.g., "http://localhost:8888")
             timeout: Request timeout in seconds
         """
         self.base_url = base_url.rstrip("/")

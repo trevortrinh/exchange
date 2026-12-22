@@ -18,7 +18,7 @@
 //!
 //! #[tokio::main]
 //! async fn main() {
-//!     let client = ExchangeClient::new("http://localhost:8001");
+//!     let client = ExchangeClient::new("http://localhost:8888");
 //!
 //!     // Get all markets
 //!     let markets = client.get_markets().await.unwrap();
