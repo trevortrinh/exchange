@@ -1,5 +1,5 @@
 use crate::db::Db;
-use crate::errors::{ExchangeError, Result};
+use crate::errors::Result;
 use crate::models::{
     api::ApiCandle,
     db::{CandleRow, ClickHouseTradeRow},
@@ -97,11 +97,9 @@ impl Db {
         to: i64,
         count_back: Option<usize>,
     ) -> Result<Vec<ApiCandle>> {
-        // Build the base query with -Merge combinators
-        // Note: We GROUP BY all three key columns even though market_id and interval
-        // are in WHERE clause, to ensure proper aggregation of unmerged parts
-        let mut query = format!(
-            "SELECT
+        // GROUP BY includes all three key columns, even though market_id and interval
+        // are in the WHERE clause, to aggregate parts that ClickHouse has not merged yet
+        let mut query = "SELECT
                 toUnixTimestamp(timestamp) as timestamp,
                 argMinMerge(open_state) as open,
                 maxMerge(high_state) as high,
@@ -109,65 +107,32 @@ impl Db {
                 argMaxMerge(close_state) as close,
                 sumMerge(volume_state) as volume
             FROM exchange.candles
-            WHERE market_id = '{}'
-              AND interval = '{}'
-              AND timestamp >= toDateTime({})
-              AND timestamp <= toDateTime({})
+            WHERE market_id = ?
+              AND interval = ?
+              AND timestamp >= toDateTime(?)
+              AND timestamp <= toDateTime(?)
             GROUP BY market_id, interval, timestamp
-            ORDER BY timestamp",
-            market_id, interval, from, to
-        );
+            ORDER BY timestamp"
+            .to_string();
 
-        // Handle countBack: limit to N most recent bars
-        if let Some(count_back) = count_back {
-            if count_back > 0 {
-                // Get the last N bars by ordering DESC and limiting
-                query = format!("{} DESC LIMIT {}", query, count_back);
-            } else {
-                query = format!("{} ASC", query);
-            }
-        } else {
-            query = format!("{} ASC", query);
+        // countBack asks for the last N bars: take them newest first, then restore the order
+        let count_back = count_back.filter(|n| *n > 0);
+        if let Some(n) = count_back {
+            query.push_str(&format!(" DESC LIMIT {}", n));
         }
 
         let mut candles: Vec<ApiCandle> = self
             .clickhouse
             .query(&query)
+            .bind(market_id)
+            .bind(interval)
+            .bind(from)
+            .bind(to)
             .fetch_all()
-            .await
-            .map_err(ExchangeError::ClickHouse)?;
+            .await?;
 
-        // If we used DESC for countBack, reverse to get ascending order
-        if count_back.is_some() && count_back.unwrap() > 0 {
+        if count_back.is_some() {
             candles.reverse();
-        }
-
-        // Debug: Log last few candles to diagnose flat candle issue
-        if !candles.is_empty() {
-            let last_candles: Vec<_> = candles
-                .iter()
-                .rev()
-                .take(3)
-                .map(|c| {
-                    format!(
-                        "ts={} O={} H={} L={} C={} V={} flat={}",
-                        c.timestamp,
-                        c.open,
-                        c.high,
-                        c.low,
-                        c.close,
-                        c.volume,
-                        c.open == c.high && c.high == c.low && c.low == c.close
-                    )
-                })
-                .collect();
-            log::info!(
-                "Fetched {} candles for {} @ {}, last 3: {:?}",
-                candles.len(),
-                market_id,
-                interval,
-                last_candles
-            );
         }
 
         Ok(candles)
