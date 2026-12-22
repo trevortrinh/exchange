@@ -76,7 +76,6 @@ export function useOrderLines(widgetRef: React.RefObject<IChartingLibraryWidget 
             .setTooltip(`${sideText} Order: ${order.sizeDisplay} @ ${order.priceDisplay}`)
             .setEditable(true)
             .setModifyTooltip("Drag to modify price")
-            // eslint-disable-next-line react-hooks/unsupported-syntax
             .onMove(async function (this: { getPrice: () => number }) {
               if (!userAddress) {
                 console.warn("[OrderLines] Cannot modify: user not authenticated");
