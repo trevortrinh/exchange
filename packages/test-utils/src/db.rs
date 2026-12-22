@@ -1,10 +1,13 @@
 use backend::db::Db;
-use testcontainers::runners::AsyncRunner;
+use testcontainers::{runners::AsyncRunner, ImageExt};
 use testcontainers_modules::{clickhouse::ClickHouse, postgres::Postgres};
 
 // ============================================================================
 // Test Containers - Database Setup
 // ============================================================================
+
+/// ClickHouse release to test against. Keep it equal to the tag in apps/clickhouse/Dockerfile.
+const CLICKHOUSE_TAG: &str = "26.8";
 
 /// Container handles for test databases
 pub struct TestContainers {
@@ -27,6 +30,9 @@ impl TestContainers {
             .map_err(|e| anyhow::anyhow!("Failed to start PostgreSQL container: {}", e))?;
 
         let clickhouse_container = ClickHouse::default()
+            .with_tag(CLICKHOUSE_TAG)
+            // Let the passwordless default user connect from outside the container
+            .with_env_var("CLICKHOUSE_SKIP_USER_SETUP", "1")
             .start()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to start ClickHouse container: {}", e))?;
@@ -55,7 +61,7 @@ impl TestContainers {
         );
 
         // Connect with explicit URLs to avoid conflicts in parallel tests
-        let db = Db::connect_with_urls(Some(postgres_url), Some(clickhouse_url))
+        let db = Db::connect_with_urls(&postgres_url, &clickhouse_url)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to connect to databases: {}", e))?;
 

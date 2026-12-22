@@ -1,11 +1,15 @@
 use super::types::{HlMessage, L2BookData, Subscription, SubscriptionRequest, TradeData};
-use anyhow::Result;
+use anyhow::{bail, Result};
 use futures_util::{SinkExt, StreamExt};
+use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{debug, error, info, warn};
 
 const HYPERLIQUID_WS: &str = "wss://api.hyperliquid.xyz/ws";
+const RECONNECT_DELAY: Duration = Duration::from_secs(5);
+/// The order book feed sends several messages a second, so a minute of silence means a dead connection.
+const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub struct HyperliquidClient {
     coin: String,
@@ -16,7 +20,7 @@ impl HyperliquidClient {
         Self { coin }
     }
 
-    /// Start streaming orderbook and trades
+    /// Start streaming orderbook and trades, reconnecting until the receiver is dropped
     pub async fn start(&self) -> Result<(mpsc::Receiver<HlMessage>, tokio::task::JoinHandle<()>)> {
         let (tx, rx) = mpsc::channel(1000);
 
@@ -24,8 +28,11 @@ impl HyperliquidClient {
 
         // Spawn WebSocket handler
         let handle = tokio::spawn(async move {
-            if let Err(e) = Self::stream(coin, tx).await {
-                error!("Hyperliquid stream error: {}", e);
+            while !tx.is_closed() {
+                if let Err(e) = Self::stream(&coin, &tx).await {
+                    error!("Hyperliquid stream error: {}", e);
+                }
+                tokio::time::sleep(RECONNECT_DELAY).await;
             }
         });
 
@@ -35,7 +42,7 @@ impl HyperliquidClient {
     /// Stream orderbook and trades from Hyperliquid
     /// Note: Using just the coin symbol (e.g., "BTC") automatically connects to perpetual futures,
     /// which are much more active than spot markets
-    async fn stream(coin: String, tx: mpsc::Sender<HlMessage>) -> Result<()> {
+    async fn stream(coin: &str, tx: &mpsc::Sender<HlMessage>) -> Result<()> {
         info!("Connecting to Hyperliquid WebSocket for {} PERP", coin);
 
         let (ws_stream, _) = connect_async(HYPERLIQUID_WS).await?;
@@ -46,7 +53,7 @@ impl HyperliquidClient {
             method: "subscribe".to_string(),
             subscription: Subscription {
                 sub_type: "l2Book".to_string(),
-                coin: coin.clone(),
+                coin: coin.to_string(),
                 n_sig_figs: Some(5), // Aggregate to 5 significant figures for finer granularity
             },
         };
@@ -60,7 +67,7 @@ impl HyperliquidClient {
             method: "subscribe".to_string(),
             subscription: Subscription {
                 sub_type: "trades".to_string(),
-                coin: coin.clone(),
+                coin: coin.to_string(),
                 n_sig_figs: None, // Not applicable for trades
             },
         };
@@ -70,7 +77,12 @@ impl HyperliquidClient {
         info!("Subscribed to trades for {} PERP", coin);
 
         // Process messages
-        while let Some(msg) = read.next().await {
+        loop {
+            let msg = match tokio::time::timeout(READ_TIMEOUT, read.next()).await {
+                Ok(Some(msg)) => msg,
+                Ok(None) => break,
+                Err(_) => bail!("no messages for {:?}", READ_TIMEOUT),
+            };
             match msg {
                 Ok(Message::Text(text)) => {
                     // Try to parse as generic message wrapper

@@ -16,7 +16,10 @@ async fn main() -> anyhow::Result<()> {
     let _ = dotenvy::from_path(".env.defaults");
     let _ = dotenvy::from_path_override(".env");
 
-    env_logger::init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("warn,backend=info"),
+    )
+    .init();
 
     // ===============================
     // Load configuration

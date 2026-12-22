@@ -1,4 +1,4 @@
-use exchange_test_utils::TestServer;
+use exchange_test_utils::{helpers, TestServer};
 use serde_json::Value;
 
 #[tokio::test]
@@ -166,4 +166,41 @@ async fn test_database_accessible_from_api() {
     // 1. The API server has database connectivity
     // 2. We can setup test data via direct DB access
     // 3. The server and test share the same database instance
+}
+
+#[tokio::test]
+async fn test_candles_endpoint_returns_traded_prices() {
+    let server = TestServer::start()
+        .await
+        .expect("Failed to start test server");
+    let start = chrono::DateTime::from_timestamp(1_700_000_040, 0).unwrap(); // start of a minute
+    helpers::create_candle(&server.test_db, "BTC/USDC", start, (100, 120, 90, 110, 40))
+        .await
+        .expect("Failed to create candle");
+
+    let request = |interval: &str| {
+        reqwest::Client::new()
+            .post(server.url("/api/candles"))
+            .json(&serde_json::json!({
+                "market_id": "BTC/USDC",
+                "interval": interval,
+                "from": start.timestamp(),
+                "to": start.timestamp() + 60,
+            }))
+            .send()
+    };
+
+    let response = request("1m").await.expect("Failed to make request");
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("Failed to parse JSON");
+    assert_eq!(
+        body["candles"],
+        serde_json::json!([{
+            "timestamp": start.timestamp(),
+            "open": 100, "high": 120, "low": 90, "close": 110, "volume": 40
+        }])
+    );
+
+    let response = request("7m").await.expect("Failed to make request");
+    assert_eq!(response.status(), 400);
 }

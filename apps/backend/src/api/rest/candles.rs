@@ -1,3 +1,4 @@
+use crate::errors::ExchangeError;
 use crate::models::api::{CandlesRequest, CandlesResponse};
 use crate::AppState;
 use axum::{extract::State, Json};
@@ -19,10 +20,12 @@ use axum::{extract::State, Json};
 pub async fn candles(
     State(state): State<AppState>,
     Json(params): Json<CandlesRequest>,
-) -> Result<Json<CandlesResponse>, String> {
+) -> Result<Json<CandlesResponse>, ExchangeError> {
     // Validate interval
     if !["1m", "5m", "15m", "1h", "1d"].contains(&params.interval.as_str()) {
-        return Err("Invalid interval. Must be one of: 1m, 5m, 15m, 1h, 1d".to_string());
+        return Err(ExchangeError::InvalidParameter {
+            message: "Invalid interval. Must be one of: 1m, 5m, 15m, 1h, 1d".to_string(),
+        });
     }
 
     // Query candles through the db layer
@@ -35,8 +38,7 @@ pub async fn candles(
             params.to,
             params.count_back,
         )
-        .await
-        .map_err(|e| format!("Failed to query candles: {}", e))?;
+        .await?;
 
     Ok(Json(CandlesResponse { candles }))
 }

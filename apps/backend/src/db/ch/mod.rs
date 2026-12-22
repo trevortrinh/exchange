@@ -3,17 +3,12 @@ use clickhouse::Client;
 use std::env;
 
 /// Create a ClickHouse client and initialize schema
-/// If url is provided, it will be used instead of reading from environment
-pub async fn create_client(url: Option<String>) -> anyhow::Result<Client> {
-    let clickhouse_url = url
-        .or_else(|| env::var("CH_URL").ok())
-        .context("CH_URL must be provided or set in environment")?;
-
+pub async fn create_client(clickhouse_url: &str) -> anyhow::Result<Client> {
     // Get credentials from env (empty password for testcontainers)
     let user = env::var("CH_USER").unwrap_or_else(|_| "default".to_string());
     let password = env::var("CH_PASSWORD").unwrap_or_else(|_| "".to_string());
 
-    let mut client = Client::default().with_url(&clickhouse_url).with_user(&user);
+    let mut client = Client::default().with_url(clickhouse_url).with_user(&user);
 
     if !password.is_empty() {
         client = client.with_password(&password);
@@ -29,7 +24,7 @@ pub async fn create_client(url: Option<String>) -> anyhow::Result<Client> {
 
     // Create client with database
     let mut client = Client::default()
-        .with_url(&clickhouse_url)
+        .with_url(clickhouse_url)
         .with_user(&user)
         .with_database("exchange");
 
